@@ -1,4 +1,17 @@
-<!doctype html>
+Готово. Лови финальный, собранный воедино код.
+
+[b]Что я сделал:[/b]
+1. [b]Объединил всё:[/b] HTML, CSS и JS теперь в одном файле.
+2. [b]Внедрил Firebase:[/b] Я заменил [i][i][i]`localStorage`[/i][/i][/i] на полноценную работу с [i][i][i]`Firestore`[/i][/i][/i]. Теперь данные живут в облаке.
+3. [b]Добавил Realtime:[/b] Я использовал [i][i][i]`onSnapshot`[/i][/i][/i]. Это значит, что если ты откроешь приложение на телефоне и на компьютере одновременно, изменения на одном устройстве будут мгновенно отображаться на другом без обновления страницы.
+4. [b]Авто-заполнение:[/b] Если твоя база в Firebase будет абсолютно пустой, скрипт сам зальёт туда твой демо-набор данных, чтобы ты не видел пустой экран.
+
+[b]Твои действия:[/b]
+1. Полностью удали всё содержимое своего файла [i][i][i]`index.html`[/i][/i][/i].
+2. Скопируй весь код ниже и вставь его в этот файл.
+3. Сохрани и обнови страницу в браузере.
+
+[code]<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -194,563 +207,107 @@ aside.side{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:96vw;back
 <div id="side"></div>
 <div id="toast"></div>
 
-<script>
-/* ============ ДАННЫЕ (демо-набор) ============ */
-const CATALOG=[
- {id:'taktika', name:'Тактика', cat:'Плавсредство · катер'},
- {id:'triera',  name:'Триера',  cat:'Плавсредство · лодка'},
- {id:'svimer',  name:'Свимер',  cat:'Плавсредство · лодка'},
- {id:'viktori', name:'Виктори', cat:'Плавсредство · катер'},
- {id:'sherpa',  name:'Шерпа',   cat:'Плавсредство · катер'},
- {id:'suzuki',  name:'Suzuki',  cat:'Мотор'},
- {id:'mr',      name:'MR',      cat:'Мотор'}
-];
-const SUPPLIERS=[
- {id:'s1', name:'ООО «Дельта Марин»'},
- {id:'s2', name:'ООО «АкваТрейд»'},
- {id:'s3', name:'ООО «Восток Лоджистик»'},
- {id:'s4', name:'ООО «Приморье Инпорт»'},
- {id:'s5', name:'ООО «Хабаровск Ботс»'}
-];
-const OPTIONS={
- boat:['Тент ходовой','Тент транспортировочный','Тарга','Рулевое управление','Консоль','Слань (настил)','Рифлёный настил','Насос','Вёсла','Транцевые колёса','АКБ','Эхолот','Лебёдка','Стекло лобовое'],
- motor:['Электростартер','DTS (электроуправление)','Приборная панель','Запасной винт','Защитный протектор','Масло в комплекте','Румпель']
-};
-const HULL_FIELDS={
- boat:[['Длина','Длина, м'],['Ширина','Ширина, м'],['Высота борта','Высота борта, м'],['Диаметр баллона','Диаметр баллона, м'],['Материал','Материал'],['Вес','Вес, кг'],['Транец','Транец (макс. мотор)'],['Грузоподъёмность','Грузоподъёмность, кг'],['Пассажировместимость','Пассажировместимость, чел.']],
- motor:[['Мощность','Мощность, л.с.'],['Объём','Объём двигателя, см³'],['Вес','Вес, кг'],['Высота транца','Высота транца'],['Тип','Тип двигателя'],['Стартер','Стартер']]
-};
-const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
-let batches=[
- {id:'b1', name:'Партия 01 «Старт сезона»', month:3, status:'shipped', items:[
-   {id:'i1', catalog:'taktika', model:'Тактика 470', qty:6, reserved:6, supplier:'s1', note:'Готовы к передаче'},
-   {id:'i2', catalog:'suzuki',  model:'Suzuki DF60A', qty:6, reserved:6, supplier:'s1', note:'Комплект к катерам'}]},
- {id:'b2', name:'Партия 02 «Ходовая»', month:4, status:'shipped', items:[
-   {id:'i3', catalog:'svimer', model:'Свимер 380', qty:10, reserved:4, supplier:'s2', note:''},
-   {id:'i4', catalog:'mr',     model:'MR 9.9',     qty:10, reserved:3, supplier:'s2', note:'Под навесные лодки'}]},
- {id:'b3', name:'Партия 03 «Сезон»', month:5, status:'shipped', items:[
-   {id:'i5', catalog:'triera', model:'Триера 430', qty:8, reserved:0, supplier:'s3', note:''},
-   {id:'i6', catalog:'suzuki', model:'Suzuki DF40', qty:8, reserved:2, supplier:'s3', note:''}]},
- {id:'b4', name:'Партия 04 «Резерв»', month:6, status:'reserved', items:[
-   {id:'i7', catalog:'viktori', model:'Виктори 550', qty:4, reserved:4, supplier:'s4', note:'Полностью зарезервировано'},
-   {id:'i8', catalog:'suzuki',  model:'Suzuki DF100', qty:4, reserved:4, supplier:'s4', note:'Комплект к «Виктори»'},
-   {id:'i9', catalog:'sherpa',  model:'Шерпа 520',  qty:2, reserved:2, supplier:'s4', note:''}]},
- {id:'b5', name:'Партия 05 «Пополнение»', month:7, status:'plan', items:[
-   {id:'i10', catalog:'svimer', model:'Свимер 430', qty:12, reserved:0, supplier:'s2', note:''},
-   {id:'i11', catalog:'mr',     model:'MR 15',      qty:12, reserved:0, supplier:'s2', note:''},
-   {id:'i12', catalog:'taktika',model:'Тактика 470',qty:4,  reserved:0, supplier:'s1', note:''}]},
- {id:'b6', name:'Партия 06 «Крупные катера»', month:8, status:'plan', items:[
-   {id:'i13', catalog:'viktori', model:'Виктори 620', qty:3, reserved:1, supplier:'s3', note:''},
-   {id:'i14', catalog:'suzuki',  model:'Suzuki DF115', qty:3, reserved:1, supplier:'s3', note:''},
-   {id:'i15', catalog:'sherpa',  model:'Шерпа 580',   qty:2, reserved:0, supplier:'s3', note:''}]},
- {id:'b7', name:'Партия 07 «Осенняя»', month:10, status:'plan', items:[
-   {id:'i16', catalog:'triera', model:'Триера 390', qty:10, reserved:0, supplier:'s4', note:''},
-   {id:'i17', catalog:'mr',     model:'MR 9.9',     qty:10, reserved:0, supplier:'s5', note:''},
-   {id:'i18', catalog:'suzuki', model:'Suzuki DF25', qty:6, reserved:0, supplier:'s5', note:''},
-   {id:'i19', catalog:'svimer', model:'Свимер 380', qty:6, reserved:0, supplier:'s4', note:''}]},
- {id:'b8', name:'Партия 08 «Закрытие года»', month:11, status:'plan', items:[
-   {id:'i20', catalog:'taktika', model:'Тактика 550', qty:5, reserved:0, supplier:'s1', note:''},
-   {id:'i21', catalog:'suzuki',  model:'Suzuki DF60A', qty:5, reserved:0, supplier:'s1', note:''},
-   {id:'i22', catalog:'sherpa',  model:'Шерпа 520',   qty:3, reserved:0, supplier:'s1', note:''},
-   {id:'i23', catalog:'viktori', model:'Виктори 550', qty:2, reserved:0, supplier:'s1', note:''},
-   {id:'i24', catalog:'svimer',  model:'Свимер 430',  qty:2, reserved:0, supplier:'s1', note:''},
-   {id:'i25', catalog:'triera',  model:'Триера 430',  qty:2, reserved:0, supplier:'s1', note:''},
-   {id:'i26', catalog:'suzuki',  model:'Suzuki DF40', qty:2, reserved:0, supplier:'s1', note:''},
-   {id:'i27', catalog:'mr',      model:'MR 15',       qty:2, reserved:0, supplier:'s1', note:''},
-   {id:'i28', catalog:'viktori', model:'Виктори 620', qty:1, reserved:0, supplier:'s1', note:''},
-   {id:'i29', catalog:'sherpa',  model:'Шерпа 580',   qty:1, reserved:0, supplier:'s1', note:''}]}
-];
-let revisions=[
- {id:'r1', batch:'b5', item:'i10', type:'item', diff:{qty:['12','14']}, status:'approved', by:'Демо-согласующий', at:'2027-06-02', note:'Увеличить партию по заявке клиента'}
-];
-let view='gantt', supMode=false;
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const catById=id=>CATALOG.find(c=>c.id===id)||{name:id,cat:''};
-const supById=id=>(SUPPLIERS.find(s=>s.id===id)||{}).name||id;
-const supNames=ids=>ids.map(supById).join(', ');
-const isBoat=cid=>catById(cid).cat.startsWith('Плавсредство');
-const fieldsFor=cid=>isBoat(cid)?HULL_FIELDS.boat:HULL_FIELDS.motor;
-const optionsFor=cid=>isBoat(cid)?OPTIONS.boat:OPTIONS.motor;
-const catColor=c=>c==='Мотор'?'var(--cat-motor)':'var(--cat-boat)';
-const pct=m=>m/12*100;
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function makeSpec(cid,model){
- if(isBoat(cid)){
-   const num=parseInt(model.replace(/[^\d]/g,''))||430;
-   const L=(num/100).toFixed(2), W=(1.5+num/100*0.08).toFixed(2);
-   const opts={taktika:['Тент ходовой','Тарга','Рулевое управление','Эхолот'],
-     triera:['Тент транспортировочный','Вёсла','Насос','Рифлёный настил'],
-     svimer:['Тент ходовой','Слань (настил)','Насос','Вёсла'],
-     viktori:['Тент ходовой','Тарга','Рулевое управление','АКБ','Эхолот'],
-     sherpa:['Тент ходовой','Рулевое управление','Стекло лобовое','Транцевые колёса']}[cid]||[];
-   return {hull:{'Длина':L+' м','Ширина':W+' м','Высота борта':'0.62 м','Диаметр баллона':'0.42 м','Материал':'ПВХ 1100 г/м²','Вес':'—','Транец':'—','Грузоподъёмность':'—','Пассажировместимость':'—'},options:opts.slice()};
- }
- const hp=(model.match(/\d+(\.\d+)?/)||['9.9'])[0];
- const twoT=model.indexOf('MR')===0;
- return {hull:{'Мощность':hp+' л.с.','Объём':'—','Вес':'—','Высота транца':'S (381 мм)','Тип':twoT?'2-тактный':'4-тактный','Стартер':twoT?'Ручной':'Электростартер'},options:twoT?['Румпель']:['Электростартер','Приборная панель']};
-}
-function ensureSpecs(){batches.forEach(b=>b.items.forEach(i=>{if(!i.spec)i.spec=makeSpec(i.catalog,i.model)}))}
-function save(){try{localStorage.setItem('supply-schedule-2027',JSON.stringify({batches,revisions}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('supply-schedule-2027'));if(d&&Array.isArray(d.batches)){batches=d.batches;revisions=d.revisions||[]}}catch(e){}}
-function toast(msg){const t=$('#toast');t.textContent=msg;t.className='show';clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='',2600)}
-function stat(b){
- if(b.status==='shipped')return['Поставка выполнена','ship'];
- if(b.status==='reserved')return['Зарезервировано','res'];
- if(b.status==='draft')return['Черновик','draft'];
- if(b.status==='review')return['На согласовании','rv'];
- return['Запланировано','plan'];
-}
-function totalQ(){return batches.reduce((a,b)=>a+b.items.reduce((x,i)=>x+i.qty,0),0)}
-function totalR(){return batches.reduce((a,b)=>a+b.items.reduce((x,i)=>x+i.reserved,0),0)}
-function itemsByCat(cid){return batches.flatMap(b=>b.items.filter(i=>i.catalog===cid).map(i=>({b,i})))}
-function itemById(id){for(const b of batches){const i=b.items.find(x=>x.id===id);if(i)return{b,i}}return{}}
-function bindOverlayClose(){
- const ov=document.querySelector('#ovl .ovl');
- if(!ov)return;
- ov.addEventListener('click',e=>{ if(e.target===ov||e.target.closest('button[data-close]')) closeModal(); });
-}
-function findItem(id){const r=itemById(id);return r.i}
-function findBatchOf(id){return itemById(id).b}
+<script type="module">
+  import { initializeApp } from "[URL]https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js[/URL]";
+  import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, getDocs, writeBatch } from "[URL]https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js[/URL]";
 
-/* ============ ЗАЯВКИ НА СОГЛАСОВАНИЕ ============ */
-function nowDate(){return new Date().toISOString().slice(0,10)}
-function submitRevision(rev,okMsg){
- revisions.push(Object.assign({status:'pending',by:'Инициатор (вы)',at:nowDate(),note:''},rev));
- save();render();toast(okMsg||'Заявка отправлена на согласование');
-}
-function describeRev(r){
- if(r.type==='qty')return `Количество: ${esc(r.oldVal)} → ${esc(r.newVal)}`;
- if(r.type==='spec'){
-   const parts=Object.entries(r.diff.hull||{}).map(([k,v])=>`${esc(k)}: ${esc(v[0])} → ${esc(v[1])}`);
-   if(r.diff.options.add.length)parts.push('опции: + '+esc(r.diff.options.add.join(', +')));
-   if(r.diff.options.rem.length)parts.push('опции: − '+esc(r.diff.options.rem.join(', −')));
-   return 'Спецификация: '+(parts.join('; ')||'—');
- }
- if(r.type==='item'){
-   const p=[];
-   if(r.diff.qty)p.push(`Количество: ${esc(r.diff.qty[0])} → ${esc(r.diff.qty[1])}`);
-   if(r.diff.supplier)p.push(`Поставщик: ${esc(r.diff.supplier.old)} → ${esc(r.diff.supplier.new)}`);
-   if(r.diff.note)p.push(`Примечание: ${esc(r.diff.note[0])} → ${esc(r.diff.note[1])}`);
-   return p.join('; ');
- }
- if(r.type==='add')return `Добавить позицию: ${esc(catById(r.add.catalog).name)} ${esc(r.add.model)} × ${esc(r.add.qty)} (${esc(supById(r.add.supplier))})`;
- if(r.type==='remove')return `Удалить позицию: ${esc(catById(r.removeSnapshot.catalog).name)} ${esc(r.removeSnapshot.model)} × ${esc(r.removeSnapshot.qty)}`;
- return '';
-}
-const TYPE_LABEL={spec:'Спецификация',item:'Позиция',add:'Новая позиция',remove:'Удаление'};
-function applyRevision(r){
- if(r.type==='qty'){const it=findItem(r.item);if(it)it.qty=+r.newVal;return}
- if(r.type==='spec'){
-   const it=findItem(r.item);if(!it)return;
-   for(const[k,v]of Object.entries(r.diff.hull||{}))it.spec.hull[k]=v[1]==='—'?'':v[1];
-   (r.diff.options.add||[]).forEach(o=>{if(!it.spec.options.includes(o))it.spec.options.push(o)});
-   (r.diff.options.rem||[]).forEach(o=>{it.spec.options=it.spec.options.filter(x=>x!==o)});
-   return;
- }
- if(r.type==='item'){
-   const it=findItem(r.item);if(!it)return;
-   if(r.diff.qty)it.qty=+r.diff.qty[1];
-   if(r.diff.supplier)it.supplier=r.diff.supplier.newId;
-   if(r.diff.note)it.note=r.diff.note[1]==='—'?'':r.diff.note[1];
-   return;
- }
- if(r.type==='add'){
-   const b=batches.find(x=>x.id===r.batch);
-   if(b&&!b.items.some(i=>i.id===r.item))b.items.push(Object.assign({},r.add,{id:r.item,reserved:0}));
-   return;
- }
- if(r.type==='remove'){
-   const b=batches.find(x=>x.id===r.batch);
-   if(b){const idx=b.items.findIndex(i=>i.id===r.item);if(idx>-1)b.items.splice(idx,1)}
-   return;
- }
-}
-function specDiff(cid,oldSpec,hull,options){
- const d={hull:{},options:{add:[],rem:[]}};
- fieldsFor(cid).forEach(([k])=>{
-   const o=(oldSpec.hull[k]||'').trim(), n=(hull[k]||'').trim();
-   if(o!==n)d.hull[k]=[o||'—',n||'—'];
- });
- const os=oldSpec.options||[], set=new Set(options);
- d.options.add=options.filter(o=>!os.includes(o));
- d.options.rem=os.filter(o=>!set.has(o));
- if(!Object.keys(d.hull).length&&!d.options.add.length&&!d.options.rem.length)return null;
- return d;
-}
-function removeRevForm(){$('#revForm')&&$('#revForm').remove()}
+  // --- CONFIG ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyA88CbYuprWO5XUcEODGzXbEcAR3KXNZus",
+    authDomain: "supply-schedule-1680c.firebaseapp.com",
+    projectId: "supply-schedule-1680c",
+    storageBucket: "supply-schedule-1680c.firebasestorage.app",
+    messagingSenderId: "596958486009",
+    appId: "1:596958486009:web:32667f71183066d9a27128",
+    measurementId: "G-D6X1REJ8WT"
+  };
 
-/* ============ РЕНДЕР ============ */
-function render(){
- $('#supToggle').checked=supMode;
- $('#stB').textContent=batches.length;
- $('#stQ').textContent=totalQ();
- $('#stR').textContent=totalR();
- $('#rvCount').textContent=revisions.filter(r=>r.status==='pending').length;
- $$('.view').forEach(v=>v.classList.add('hidden'));
- $('#view-'+view).classList.remove('hidden');
- if(view==='gantt')renderGantt();
- if(view==='cal')renderCal();
- if(view==='list')renderList();
- if(view==='table')renderTable();
-}
-function renderGantt(){
- $('#gMonths').innerHTML=MONTHS.map(m=>`<span>${m}</span>`).join('');
- $('#gLanes').innerHTML=CATALOG.map(c=>{
-   const its=itemsByCat(c.id); const res=its.reduce((a,x)=>a+x.i.reserved,0);
-   return `<div class="lanehead"><div style="color:var(--text);font-weight:600">${c.name}</div><div class="cat">${c.cat}</div>${res?`<div style="color:var(--accent);font-weight:600;font-size:12px">Зарезервировано: ${res} ед.</div>`:''}</div>`;
- }).join('');
- $('#gBars').innerHTML=CATALOG.map(c=>{
-   let bars='';
-   const its=itemsByCat(c.id);
-   const byBatch={};
-   its.forEach(x=>{(byBatch[x.b.id]=byBatch[x.b.id]||[]).push(x.i)});
-   Object.entries(byBatch).forEach(([bid,arr])=>{
-     const b=batches.find(x=>x.id===bid);
-     const q=arr.reduce((a,i)=>a+i.qty,0), r=arr.reduce((a,i)=>a+i.reserved,0);
-     const cls=r>0?'':'nores';
-     bars+=`<button class="bar ${cls}" style="left:${pct(b.month)}%;width:${pct(1)}%;background:${catColor(c.cat)}"
-       data-batch="${b.id}" title="${esc(b.name)} — ${esc(c.name)}: ${q} ед.">
-       ${r>0?`<span class="res-tag">● ${r}</span>`:''}<span class="qty">${q} ед.</span></button>`;
-   });
-   if(supMode){
-     const sups=[...new Set(its.map(x=>x.i.supplier))];
-     if(sups.length&&its.length)bars+=`<div style="position:absolute;bottom:2px;left:${pct(its[0].b.month)}%;font-size:11px;color:var(--muted)">${esc(sups.map(supById).join(' · '))}</div>`;
-   }
-   return `<div class="lane">${bars}</div>`;
- }).join('');
- const tl=document.createElement('div');tl.className='today-line';tl.style.left=pct(9)+'%';
- $$('#gBars .lane').forEach(l=>l.appendChild(tl.cloneNode(true)));
- $$('#view-gantt .bar').forEach(el=>el.onclick=()=>openBatch(el.dataset.batch));
-}
-function renderCal(){
- const qs=[['I квартал',0,3],['II квартал',3,3],['III квартал',6,3],['IV квартал',9,3]];
- $('#calList').innerHTML=qs.map(([nm,start,len])=>{
-   let inner='';
-   for(let m=start;m<start+len;m++){
-     const bs=batches.filter(b=>b.month===m);
-     let cells='';
-     bs.forEach(b=>{
-       const cats=[...new Set(b.items.map(i=>catById(i.catalog).cat.split(' · ')[0]))];
-       cells+=`<div class="mcell"><div class="mh">${MONTHS[m]}</div>
-         <button class="pill ${b.items.some(i=>i.reserved>0)?'':'nores'}" style="${b.items.some(i=>i.reserved>0)?`background:${catColor(cats[0]||'')}`:''}"
-           data-batch="${b.id}">${esc(b.name.replace(/^Партия \d+ /,''))}${b.items.some(i=>i.reserved>0)?`<span class="res-tag">●</span>`:''}</button>
-         <div>${[...new Set(b.items.map(i=>i.catalog))].map(cid=>`<button class="chip ${b.items.filter(i=>i.catalog===cid).every(i=>i.reserved>0)?'res':''}" data-item="${cid}" data-batch="${b.id}">${esc(catById(cid).name)}</button>`).join('')}</div>
-       </div>`;
-     });
-     inner+=`<div class="mcell" style="min-height:auto"><div class="mh">${MONTHS[m]}</div>${cells||'<div class="hint">Поставок нет</div>'}</div>`;
-   }
-   return `<details class="calrow"><summary>${nm} <span class="cat">(${batches.filter(b=>b.month>=start&&b.month<start+len).length} партий)</span></summary><div class="mcal">${inner}</div></details>`;
- }).join('');
- $$('#calList .pill').forEach(el=>el.onclick=()=>openBatch(el.dataset.batch));
- $$('#calList .chip').forEach(el=>el.onclick=()=>openBatch(el.dataset.batch,el.dataset.item));
-}
-function renderList(){
- $('#listBox').innerHTML=batches.map(b=>{
-   const [sl,sc]=stat(b);
-   return `<div class="card"><div class="ttl">
-     <span class="nm">${esc(b.name)}</span><span class="tag ${sc}">${sl}</span>
-     <span class="badge">Месяц: ${MONTHS[b.month]}</span>
-     ${b.items.some(i=>i.reserved>0)?`<span class="tag res">Зарезервировано: ${b.items.reduce((a,i)=>a+i.reserved,0)} ед.</span>`:''}
-     <div style="flex:1"></div><button data-batch="${b.id}" class="open-b">Состав партии</button></div>
-     <div class="meta">Позиций: ${b.items.length} · Единиц: ${b.items.reduce((a,i)=>a+i.qty,0)} · Поставщики: ${esc(supNames([...new Set(b.items.map(i=>i.supplier))]))}</div>
-   </div>`;
- }).join('');
- $$('#listBox .open-b').forEach(el=>el.onclick=()=>openBatch(el.dataset.batch));
-}
-function renderTable(){
- $('#tblBody').innerHTML=batches.map(b=>{
-   const [sl,sc]=stat(b);
-   return `<tr data-batch="${b.id}"><td>${esc(b.name)}</td><td>${MONTHS[b.month]}</td><td>${b.items.length}</td>
-   <td>${b.items.reduce((a,i)=>a+i.qty,0)}</td><td>${b.items.reduce((a,i)=>a+i.reserved,0)}</td>
-   <td><span class="tag ${sc}">${sl}</span></td><td>${esc(supNames([...new Set(b.items.map(i=>i.supplier))]))}</td>
-   <td><button data-batch="${b.id}" class="open-b">Состав</button></td></tr>`;
- }).join('');
- $$('#tblBody tr').forEach(tr=>tr.onclick=e=>{if(!e.target.closest('button'))openBatch(tr.dataset.batch)});
- $$('#tblBody .open-b').forEach(el=>el.onclick=e=>{e.stopPropagation();openBatch(el.dataset.batch)});
-}
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
 
-/* ============ POPUP ПАРТИИ ============ */
-function closeModal(){$('#ovl').innerHTML=''}
-function openBatch(id,focusItem){
- const b=batches.find(x=>x.id===id);if(!b)return;
- const [sl,sc]=stat(b);
- const res=b.items.reduce((a,i)=>a+i.reserved,0);
- $('#ovl').innerHTML=`<div class="ovl"><div class="mbox" role="dialog" aria-modal="true">
-   <div class="mhead"><div class="ttl"><h2>${esc(b.name)}</h2>
-     <div class="meta">Месяц: ${MONTHS[b.month]} · Позиций: ${b.items.length} из 10 · Статус: <span class="tag ${sc}">${sl}</span></div></div>
-     <button data-close="1" aria-label="Закрыть">✕</button></div>
-   <div class="mbody">
-     <dl class="kv"><dt>Поставщики (юрлица)</dt><dd>${esc(supNames([...new Set(b.items.map(i=>i.supplier))]))}</dd>
-     <dt>Единиц всего</dt><dd>${b.items.reduce((a,i)=>a+i.qty,0)}</dd>
-     <dt>Зарезервировано</dt><dd style="color:var(--accent);font-weight:600">${res}</dd></dl>
-     ${b.items.map(i=>{
-       const c=catById(i.catalog);
-       const pendRm=revisions.some(r=>r.item===i.id&&r.type==='remove'&&r.status==='pending');
-       const cnt=revisions.filter(r=>r.item===i.id&&r.status==='pending'&&!pendRm).length;
-       return `<div class="ritem" style="${i.id===focusItem?'border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)':''}">
-       <div style="flex:1;min-width:150px"><div class="inm">${esc(c.name)} · ${esc(i.model)}</div>
-       <div class="imeta">${esc(c.cat)} · Поставщик: ${esc(supById(i.supplier))}${i.note?' · '+esc(i.note):''}</div></div>
-       ${pendRm?'<span class="tag del">Удаление на согласовании</span>':''}
-       ${cnt?`<span class="tag rv">Заявки: ${cnt}</span>`:''}
-       <span class="tag">${i.qty} ед.</span>
-       <label class="tag res" style="cursor:pointer"><input type="checkbox" ${i.reserved>0?'checked':''} data-res="${i.id}"> Зарезервировано</label>
-       <button data-item="${i.id}" class="open-item">Спецификация</button>
-       <button class="btn-danger" data-rm="${i.id}">Удалить</button></div>`;
-     }).join('')}
-   </div>
-   <div class="mfoot">
-     <button id="mReserveAll">Зарезервировать всё</button>
-     <button id="mUnreserveAll">Снять резерв</button>
-     <button id="mAddItem" class="btn-acc" ${b.items.length>=10?'disabled':''}>+ Добавить позицию</button>
-     <div style="flex:1"></div>
-     <span class="hint">Удаление и добавление позиций — через согласование</span>
-   </div>
- </div></div>`;
- bindOverlayClose();
- $$('#ovl [data-res]').forEach(el=>el.onchange=()=>{
-   const i=b.items.find(x=>x.id===el.dataset.res);i.reserved=el.checked?i.qty:0;save();render();openBatch(id,focusItem);
- });
- $('#mReserveAll').onclick=()=>{b.items.forEach(i=>i.reserved=i.qty);save();render();openBatch(id,focusItem)};
- $('#mUnreserveAll').onclick=()=>{b.items.forEach(i=>i.reserved=0);save();render();openBatch(id,focusItem)};
- const addBtn=$('#mAddItem'); if(addBtn)addBtn.onclick=()=>openAddForm(b.id);
- $$('#ovl .open-item').forEach(el=>el.onclick=()=>openItem(el.dataset.item,b.id));
- $$('#ovl [data-rm]').forEach(el=>el.onclick=()=>openRemoveForm(el.dataset.rm,b.id));
-}
+  // --- DATA CONSTANTS ---
+  const CATALOG=[
+   {id:'taktika', name:'Тактика', cat:'Плавсредство · катер'},
+   {id:'triera', name:'Триера', cat:'Плавсредство · лодка'},
+   {id:'svimer', name:'Свимер', cat:'Плавсредство · лодка'},
+   {id:'viktori', name:'Виктори', cat:'Плавсредство · катер'},
+   {id:'sherpa', name:'Шерпа', cat:'Плавсредство · катер'},
+   {id:'suzuki', name:'Suzuki', cat:'Мотор'},
+   {id:'mr', name:'MR', cat:'Мотор'}
+  ];
+  const SUPPLIERS=[
+   {id:'s1', name:'ООО «Дельта Марин»'},
+   {id:'s2', name:'ООО «АкваТрейд»'},
+   {id:'s3', name:'ООО «Восток Лоджистик»'},
+   {id:'s4', name:'ООО «Приморье Инпорт»'},
+   {id:'s5', name:'ООО «Хабаровск Ботс»'}
+  ];
+  const OPTIONS={
+   boat:['Тент ходовой','Тент транспортировочный','Тарга','Рулевое управление','Консоль','Слань (настил)','Рифлёный настил','Насос','Вёсла','Транцевые колёса','АКБ','Эхолот','Лебёдка','Стекло лобовое'],
+   motor:['Электростартер','DTS (электроуправление)','Приборная панель','Запасной винт','Защитный протектор','Масло в комплекте','Румпель']
+  };
+  const HULL_FIELDS={
+   boat:[['Длина','Длина, м'],['Ширина','Ширина, м'],['Высота борта','Высота борта, м'],['Диаметр баллона','Диаметр баллона, м'],['Материал','Материал'],['Вес','Вес, кг'],['Транец','Транец (макс. мотор)'],['Грузоподъёмность','Грузоподъёмность, кг'],['Пассажировместимость','Пассажировместимость, чел.']],
+   motor:[['Мощность','Мощность, л.с.'],['Объём','Объём двигателя, см³'],['Вес','Вес, кг'],['Высота транца','Высота транца'],['Тип','Тип двигателя'],['Стартер','Стартер']]
+  };
+  const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 
-/* ============ СПЕЦИФИКАЦИЯ ПОЗИЦИИ ============ */
-function closeSide(){$('#side').innerHTML=''}
-function openItem(itemId,batchId){
- const b=batches.find(x=>x.id===batchId), i=b&&b.items.find(x=>x.id===itemId);
- if(!i)return;
- const c=catById(i.catalog);
- const hist=revisions.filter(r=>r.item===itemId);
- const hullRows=fieldsFor(i.catalog).map(([k,label])=>`<dt>${esc(label)}</dt><dd>${esc(i.spec.hull[k]||'—')}</dd>`).join('');
- const opts=i.spec.options.length?i.spec.options.map(o=>`<span class="chip">${esc(o)}</span>`).join(''):'<span class="hint-inline">—</span>';
- $('#side').innerHTML=`<aside class="side" role="dialog" aria-modal="true">
-  <div class="mhead"><div class="ttl"><h2>Спецификация · ${esc(c.name)}</h2>
-  <div class="meta">${esc(i.model)} · партия «${esc(b.name)}» · демо-данные, заменяются реальными</div></div>
-  <button data-close="1" aria-label="Закрыть">✕</button></div>
-  <div class="mbody">
-    <dl class="kv">
-      <dt>Категория</dt><dd>${esc(c.cat)}</dd>
-      <dt>Партия</dt><dd>${esc(b.name)} · ${MONTHS[b.month]} 2027</dd>
-      <dt>Количество, ед.</dt><dd>${i.qty}</dd>
-      <dt>Зарезервировано</dt><dd style="color:var(--accent);font-weight:600">${i.reserved}</dd>
-      <dt>Поставщик (юрлицо)</dt><dd>${esc(supById(i.supplier))}</dd>
-      <dt>Примечание</dt><dd>${esc(i.note||'—')}</dd>
-      <dt>Статус партии</dt><dd>${(()=>{const[s,c2]=stat(b);return `<span class="tag ${c2}">${s}</span>`})()}</dd>
-    </dl>
-    <div class="sec" style="margin-top:var(--s4)"><h3>Корпус и конструктив</h3>
-      <dl class="kv" style="margin-bottom:0">${hullRows}</dl>
-    </div>
-    <div class="sec"><h3>Дополнительные опции</h3>
-      <div class="optlist" style="cursor:default">${opts}</div>
-    </div>
-    <div class="sec"><h3>Действия (через согласование)</h3>
-      <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
-        <button class="btn-acc" id="actSpec">Изменить спецификацию</button>
-        <button id="actItem">Количество / поставщик</button>
-        <button class="btn-danger" id="actRemove">Удалить позицию</button>
-      </div>
-    </div>
-    <div class="sec"><h3>История заявок по позиции</h3>
-    <div class="tline">${hist.length?hist.map(r=>`<div class="tl"><span class="dt">${r.at}</span>
-      <span class="tag ${r.status==='approved'?'acc':r.status==='rejected'?'rej':'rv'}">${r.status==='approved'?'согласовано':r.status==='rejected'?'отклонено':'на согласовании'}</span>
-      ${describeRev(r)}${r.note?' · '+esc(r.note):''}</div>`).join(''):'<div class="tl">Заявок ещё не было</div>'}</div>
-  </div>
- </aside>`;
- $$('#side [data-close]').forEach(el=>el.onclick=closeSide);
- $('#actSpec').onclick=()=>openSpecForm(itemId,batchId);
- $('#actItem').onclick=()=>openItemForm(itemId,batchId);
- $('#actRemove').onclick=()=>openRemoveConfirm(itemId,batchId);
-}
-function renderRevForm(title,inner){
- removeRevForm();
- $('#side .mbody').insertAdjacentHTML('beforeend',`<div class="sec" id="revForm">
-   <h3>${title}</h3>${inner}</div>`);
- const rf=$('#revForm');
- rf.scrollIntoView({behavior:'smooth',block:'nearest'});
- return rf;
-}
-function revNoteField(){return `<label class="full" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)">Комментарий<input id="rvNote" placeholder="Основание правки"></label>`}
-function openSpecForm(itemId,batchId){
- const i=findItem(itemId);
- const fields=fieldsFor(i.catalog).map(([k,label])=>`<label>${esc(label)}<input data-field="${esc(k)}" value="${esc(i.spec.hull[k]||'')}"></label>`).join('');
- const opts=optionsFor(i.catalog).map(o=>`<label><input type="checkbox" data-opt="${esc(o)}" ${i.spec.options.includes(o)?'checked':''}> ${esc(o)}</label>`).join('');
- renderRevForm('Изменение спецификации',`
-   <div class="frm">${fields}${revNoteField()}</div>
-   <p class="hint">Опции — отметить нужные:</p>
-   <div class="optlist">${opts}</div>
-   <div style="display:flex;gap:var(--s2);margin-top:var(--s3)">
-     <button class="btn-acc" id="sfSubmit">Отправить на согласование</button>
-     <button id="sfCancel">Отмена</button>
-   </div>`);
- $('#sfCancel').onclick=()=>removeRevForm();
- $('#sfSubmit').onclick=()=>{
-   const hull={};
-   $$('#revForm [data-field]').forEach(x=>hull[x.dataset.field]=x.value.trim());
-   const opts=$$('#revForm [data-opt]').filter(x=>x.checked).map(x=>x.dataset.opt);
-   const d=specDiff(i.catalog,i.spec,hull,opts);
-   if(!d){toast('Изменений нет');return}
-   submitRevision({id:'r'+Date.now(),batch:batchId,item:itemId,type:'spec',diff:d,note:$('#rvNote').value.trim()});
-   openItem(itemId,batchId);
- };
-}
-function openItemForm(itemId,batchId){
- const b=findBatchOf(itemId), i=findItem(itemId);
- renderRevForm('Изменение позиции партии',`
-   <div class="frm">
-     <label>Количество, ед.<input type="number" id="ifQty" min="0" value="${i.qty}"></label>
-     <label>Поставщик (юрлицо)<select id="ifSup">${SUPPLIERS.map(s=>`<option value="${s.id}" ${s.id===i.supplier?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
-     <label class="full">Примечание<input id="ifNote" value="${esc(i.note||'')}"></label>
-     ${revNoteField()}
-   </div>
-   <div style="display:flex;gap:var(--s2);margin-top:var(--s3)">
-     <button class="btn-acc" id="ifSubmit">Отправить на согласование</button>
-     <button id="ifCancel">Отмена</button>
-   </div>`);
- $('#ifCancel').onclick=()=>removeRevForm();
- $('#ifSubmit').onclick=()=>{
-   const diff={};
-   const q=+$('#ifQty').value;
-   if(q!==i.qty)diff.qty=[String(i.qty),String(q)];
-   const s2=$('#ifSup').value;
-   if(s2!==i.supplier)diff.supplier={old:supById(i.supplier),new:supById(s2),newId:s2};
-   const n2=$('#ifNote').value.trim();
-   if(n2!==(i.note||''))diff.note=[i.note||'—',n2||'—'];
-   if(!Object.keys(diff).length){toast('Изменений нет');return}
-   submitRevision({id:'r'+Date.now(),batch:batchId,item:itemId,type:'item',diff,note:$('#rvNote').value.trim()});
-   openItem(itemId,batchId);
- };
-}
-function openRemoveConfirm(itemId,batchId){
- const i=findItem(itemId);
- renderRevForm('Удаление позиции',`
-   <p class="hint" style="margin-top:0">Позиция «${esc(i.model)}» будет удалена из партии сразу после согласования заявки. До согласования позиция остаётся на месте с меткой «Удаление на согласовании».</p>
-   ${revNoteField()}
-   <div style="display:flex;gap:var(--s2);margin-top:var(--s3)">
-     <button class="btn-acc" id="rmSubmit" style="background:var(--rej);border-color:var(--rej)">Отправить заявку на удаление</button>
-     <button id="rmCancel">Отмена</button>
-   </div>`);
- $('#rmCancel').onclick=()=>removeRevForm();
- $('#rmSubmit').onclick=()=>{
-   submitRevision({id:'r'+Date.now(),batch:batchId,item:itemId,type:'remove',removeSnapshot:{catalog:i.catalog,model:i.model,qty:i.qty},note:$('#rvNote').value.trim()});
-   openItem(itemId,batchId);
- };
-}
-function openRemoveForm(itemId,batchId){
- closeSide();
- openBatch(batchId,itemId);
- setTimeout(()=>openRemoveConfirm(itemId,batchId),0);
-}
-function openAddForm(batchId){
- const b=batches.find(x=>x.id===batchId);if(!b)return;
- closeModal();
- $('#ovl').innerHTML=`<div class="ovl"><div class="mbox" role="dialog" aria-modal="true">
-  <div class="mhead"><div class="ttl"><h2>Новая позиция в «${esc(b.name)}»</h2>
-  <div class="meta">Добавление вступает в силу после согласования заявки · позиций: ${b.items.length} из 10</div></div>
-  <button data-close="1" aria-label="Закрыть">✕</button></div>
-  <div class="mbody">
-    <div class="frm">
-      <label>Бренд / категория<select id="nfCat">${CATALOG.map(c=>`<option value="${c.id}">${esc(c.name)} — ${esc(c.cat)}</option>`).join('')}</select></label>
-      <label>Модель<input id="nfModel" placeholder="например: Тактика 470"></label>
-      <label>Количество, ед.<input type="number" id="nfQty" min="1" value="1"></label>
-      <label>Поставщик (юрлицо)<select id="nfSup">${SUPPLIERS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
-      <label class="full">Примечание<input id="nfNote" placeholder="необязательно"></label>
-    </div>
-    <div class="sec" style="margin-top:var(--s4)"><h3>Спецификация новой позиции</h3><div id="nfSpec"></div></div>
-    ${revNoteField()}
-    <p class="hint">Заявка сохранит все введённые данные; спецификация заполнится после согласования.</p>
-  </div>
-  <div class="mfoot">
-    <button class="btn-acc" id="nfSubmit" ${b.items.length>=10?'disabled':''}>Отправить заявку на добавление</button>
-    <button data-close="1">Отмена</button>
-    <div style="flex:1"></div>${b.items.length>=10?'<span class="hint">Лимит: 10 позиций в партии</span>':''}
-  </div>
- </div></div>`;
- bindOverlayClose();
- const renderSpecFields=()=>{
-   const cid=$('#nfCat').value;
-   const fields=fieldsFor(cid).map(([k,label])=>`<label>${esc(label)}<input data-field="${esc(k)}"></label>`).join('');
-   const opts=optionsFor(cid).map(o=>`<label><input type="checkbox" data-opt="${esc(o)}"> ${esc(o)}</label>`).join('');
-   $('#nfSpec').innerHTML=`<div class="frm">${fields}${revNoteField()}</div><p class="hint">Опции — отметить нужные:</p><div class="optlist">${opts}</div>`;
-   $('#rvNote').value='';
- };
- $('#nfCat').onchange=renderSpecFields;
- renderSpecFields();
- $$('#ovl [data-close]').forEach(el=>el.onclick=()=>{closeModal();openBatch(batchId)});
- $('#nfSubmit').onclick=()=>{
-   const cid=$('#nfCat').value, model=$('#nfModel').value.trim(), qty=+$('#nfQty').value;
-   if(!model||qty<1){toast('Укажите модель и количество');return}
-   const hull={};
-   $$('#ovl #nfSpec [data-field]').forEach(x=>hull[x.dataset.field]=x.value.trim());
-   const opts=$$('#ovl #nfSpec [data-opt]').filter(x=>x.checked).map(x=>x.dataset.opt);
-   const itemId='i'+Date.now();
-   submitRevision({id:'r'+Date.now(),batch:batchId,item:itemId,type:'add',add:{catalog:cid,model,qty,supplier:$('#nfSup').value,note:$('#nfNote').value.trim(),spec:{hull,options:opts}},note:$('#ovl #rvNote')?$('#ovl #rvNote').value.trim():''});
-   openBatch(batchId,itemId);
- };
-}
+  // --- STATE ---
+  let batches = [];
+  let revisions = [];
+  let view = 'gantt', supMode = false;
 
-/* ============ ОЧЕРЕДЬ СОГЛАСОВАНИЯ ============ */
-function openReview(){
- const pend=revisions.filter(r=>r.status==='pending');
- $('#ovl').innerHTML=`<div class="ovl"><div class="mbox" role="dialog" aria-modal="true">
-  <div class="mhead"><div class="ttl"><h2>Очередь согласования</h2><div class="meta">Заявки на изменение, добавление и удаление позиций</div></div>
-  <button data-close="1" aria-label="Закрыть">✕</button></div>
-  <div class="mbody">
-   ${pend.length?pend.map(r=>{
-     const b=batches.find(x=>x.id===r.batch);
-     let name='—';
-     if(r.type==='add')name=catById(r.add.catalog).name+' '+r.add.model;
-     else if(r.type==='remove')name=catById(r.removeSnapshot.catalog).name+' '+r.removeSnapshot.model;
-     else{const i=findItem(r.item);if(i)name=catById(i.catalog).name+' '+i.model}
-     return `<div class="ritem"><div style="flex:1">
-     <div class="inm">${esc(name)} <span class="tag rv">${TYPE_LABEL[r.type]||r.type}</span></div>
-     <div class="imeta">Партия: ${esc(b?b.name:'—')} · ${describeRev(r)} · ${esc(r.by)}${r.note?' · '+esc(r.note):''}</div></div>
-     <button class="btn-acc" data-ok="${r.id}">Согласовать</button>
-     <button class="btn-danger" data-no="${r.id}">Отклонить</button></div>`;
-   }).join(''):'<div class="empty">Очередь пуста — все заявки обработаны</div>'}
-   ${revisions.filter(r=>r.status!=='pending').length?`<div class="sec"><h3>История решений</h3><div class="tline">${revisions.filter(r=>r.status!=='pending').map(r=>{
-     const b=batches.find(x=>x.id===r.batch);
-     let name='—';
-     if(r.type==='add')name=catById(r.add.catalog).name+' '+r.add.model;
-     else if(r.type==='remove')name=catById(r.removeSnapshot.catalog).name+' '+r.removeSnapshot.model;
-     else{const i=findItem(r.item);if(i)name=catById(i.catalog).name+' '+i.model}
-     return `<div class="tl"><span class="dt">${r.at}</span><span class="tag ${r.status==='approved'?'acc':'rej'}">${r.status==='approved'?'согласовано':'отклонено'}</span>
-     ${esc(name)} · ${describeRev(r)} · ${esc(r.by)}</div>`}).join('')}</div></div>`:''}
-  </div>
-  <div class="mfoot"><span class="hint">Согласование применяет правку (включая добавление или удаление позиции) и фиксирует её в истории</span></div>
- </div></div>`;
- bindOverlayClose();
- $$('#ovl [data-ok]').forEach(el=>el.onclick=()=>{
-   const r=revisions.find(x=>x.id===el.dataset.ok);
-   applyRevision(r);
-   r.status='approved';r.by='Согласующий · демо';
-   save();render();openReview();toast('Заявка согласована и применена');
- });
- $$('#ovl [data-no]').forEach(el=>el.onclick=()=>{
-   const r=revisions.find(x=>x.id===el.dataset.no);
-   r.status='rejected';r.by='Согласующий · демо';
-   save();render();openReview();toast('Заявка отклонена — изменения не применены');
- });
-}
+  // --- HELPERS ---
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+  const catById = id => CATALOG.find(c => c.id === id) || { name: id, cat: '' };
+  const supById = id => (SUPPLIERS.find(s => s.id === id) || {}).name || id;
+  const supNames = ids => ids.map(supById).join(', ');
+  const isBoat = cid => catById(cid).cat.startsWith('Плавсредство');
+  const fieldsFor = cid => isBoat(cid) ? HULL_FIELDS.boat : HULL_FIELDS.motor;
+  const optionsFor = cid => isBoat(cid) ? OPTIONS.boat : OPTIONS.motor;
+  const catColor = c => c === 'Мотор' ? 'var(--cat-motor)' : 'var(--cat-boat)';
+  const pct = m => m / 12 * 100;
 
-/* ============ ЭКСПОРТ / ИМПОРТ ============ */
-function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
-$('#btnBackup').onclick=()=>download('supply-schedule-2027.json',JSON.stringify({batches,revisions},null,2));
-$('#btnRestore').onclick=()=>{
- const inp=document.createElement('input');inp.type='file';inp.accept='.json';
- inp.onchange=()=>{const f=inp.files[0];if(!f)return;const rd=new FileReader();
-   rd.onload=()=>{try{const d=JSON.parse(rd.result);if(Array.isArray(d.batches)){batches=d.batches;revisions=d.revisions||[];ensureSpecs();save();render();toast('Данные загружены')}else toast('Неверный формат файла')}catch(e){toast('Не удалось прочитать файл')}};rd.readAsText(f)};
- inp.click();
-};
+  function makeSpec(cid, model) {
+    if (isBoat(cid)) {
+      const num = parseInt(model.replace(/[^\d]/g, '')) || 430;
+      const L = (num / 100).toFixed(2), W = (1.5 + num / 100 * 0.08).toFixed(2);
+      const opts = { taktika: ['Тент ходовой', 'Тарга', 'Рулевое управление', 'Эхолот'], triera: ['Тент транспортировочный', 'Вёсла', 'Насос', 'Рифлёный настил'], svimer: ['Тент ходовой', 'Слань (настил)', 'Насос', 'Вёсла'], viktori: ['Тент ходовой', 'Тарга', 'Рулевое управление', 'АКБ', 'Эхолот'], sherpa: ['Тент ходовой', 'Рулевое управление', 'Стекло лобовое', 'Транцевые колёса'] }[cid] || [];
+      return { hull: { 'Длина': L + ' м', 'Ширина': W + ' м', 'Высота борта': '0.62 м', 'Диаметр баллона': '0.42 м', 'Материал': 'ПВХ 1100 г/м²', 'Вес': '—', 'Транец': '—', 'Грузоподъёмность': '—', 'Пассажировместимость': '—' }, options: opts.slice() };
+    }
+    const hp = (model.match(/\d+(\.\d+)?/) || ['9.9'])[0];
+    const twoT = model.indexOf('MR') === 0;
+    return { hull: { 'Мощность': hp + ' л.с.', 'Объём': '—', 'Вес': '—', 'Высота транца': 'S (381 мм)', 'Тип': twoT ? '2-тактный' : '4-тактный', 'Стартер': twoT ? 'Ручной' : 'Электростартер' }, options: twoT ? ['Румпель'] : ['Электростартер', 'Приборная панель'] };
+  }
 
-/* ============ СОБЫТИЯ ============ */
-$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');view=b.dataset.view;render()});
-$('#supToggle').onchange=e=>{supMode=e.target.checked;render()};
-$('#btnRv').onclick=openReview;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeSide()}});
-load();ensureSpecs();render();
-</script>
-</body>
-</html>
+  function ensureSpecs() { batches.forEach(b => b.items.forEach(i => { if (!i.spec) i.spec = makeSpec(i.catalog, i.model) })); }
+
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.className = 'show'; clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', 2600); }
+
+  function stat(b) {
+    if (b.status === 'shipped') return ['Поставка выполнена', 'ship'];
+    if (b.status === 'reserved') return ['Зарезервировано', 'res'];
+    if (b.status === 'draft') return ['Черновик', 'draft'];
+    if (b.status === 'review') return ['На согласовании', 'rv'];
+    return ['Запланировано', 'plan'];
+  }
+
+  function totalQ() { return batches.reduce((a, b) => a + b.items.reduce((x, i) => x + i.qty, 0), 0); }
+  function totalR() { return batches.reduce((a, b) => a + b.items.reduce((x, i) => x + i.reserved, 0), 0); }
+  function itemsByCat(cid) { return batches.flatMap(b => b.items.filter(i => i.catalog === cid).map(i => ({ b, i }))); }
+  function itemById(id) { for (const b of batches) { const i = b.items.find(x => x.id === id); if (i) return { b, i }; } return { }; }
+  function findItem(id) { const r = itemById(id); return r.i; }
+  function findBatchOf(id) { return itemById(id).b; }
+
+  /* ============ FIREBASE LOGIC ============ [i]/
+
+  async function initData() {
+    const bSnap = await getDocs(collection(db, "batches"));
+    const rSnap = await getDocs(collection(db, "revisions"));
+
+    if (bSnap.empty) {
+      // Initial Demo Data
+      const demoBatches = [
+        { id: 'b1', name: 'Партия 01 «Старт сезона»', month: 3, status: 'shipped', items: [{ id: 'i1', catalog: 'taktika', model: 'Тактика 470', qty: 6, reserved: 6, supplier: 's1', note: 'Готовы к передаче' }, { id: 'i2', catalog (...)
