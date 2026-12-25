@@ -1,5 +1,4 @@
-
-[code]<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -7,11 +6,11 @@
 <title>График поставок 2027 — плавсредства и моторы</title>
 <style>
 :root{
-  --bg:#f6f5f2; --surface:#ffffff; --text:#1c1e21; --muted:#6b7280; --accent:#0e6e64;
-  --accent-soft:#e3f1ef; --line:#e5e3de; --radius:10px;
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
-  --danger:#b4593a; --draft:#8a6d3b; --ok:#2e7d32; --pend:#b07f1f; --rej:#a33a2a;
-  --cat-boat:#2f6f8f; --cat-motor:#8a5a2f;
+--bg:#f6f5f2; --surface:#ffffff; --text:#1c1e21; --muted:#6b7280; --accent:#0e6e64;
+--accent-soft:#e3f1ef; --line:#e5e3de; --radius:10px;
+--s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+--danger:#b4593a; --draft:#8a6d3b; --ok:#2e7d32; --pend:#b07f1f; --rej:#a33a2a;
+--cat-boat:#2f6f8f; --cat-motor:#8a5a2f;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
@@ -67,7 +66,7 @@ main{max-width:1500px;margin:0 auto;padding:var(--s5)}
 .pill.nores{background:#fff !important;color:var(--text);border:1px dashed #9aa5ab}
 .pill .res-tag{background:#fff;color:var(--accent);border-radius:99px;padding:0 5px;font-size:10px;font-weight:700}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin:2px 4px 2px 0;cursor:pointer;border:0}
-.chip.res{background:#e5f0e5;color:var(--ok)}
+.chip.res{background:e5f0e5;color:var(--ok)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s4);margin-bottom:var(--s4)}
 .card .ttl{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
 .card .ttl .nm{font-weight:700;font-size:16px}
@@ -121,74 +120,70 @@ aside.side{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:96vw;back
 </head>
 <body>
 <header>
-  <div class="headrow">
+<div class="headrow">
     <div>
-      <h1>График поставок — 2027</h1>
-      <div class="hint">Плавсредства и моторы · партионная система · период планирования 1 год</div>
+     <h1>График поставок — 2027</h1>
+     <div class="hint">Плавсредства и моторы · партионная система</div>
     </div>
     <div class="spacer"></div>
-    <label class="statline" style="gap:6px"><input type="checkbox" id="supToggle"> Расширенный режим (поставщики)</label>
+    <label class="statline" style="gap:6px"><input type="checkbox" id="supToggle"> Расширенный режим</label>
     <button id="btnRv">⚠ На согласовании <span class="badge" id="rvCount">0</span></button>
     <button id="btnBackup">Экспорт JSON</button>
     <button id="btnRestore">Импорт JSON</button>
-  </div>
+</div>
 </header>
 
 <main>
-  <div class="controls">
-    <div class="seg" role="tablist" aria-label="Режим отображения">
-      <button data-view="gantt" class="on" role="tab">График</button>
-      <button data-view="cal" role="tab">Календарь</button>
-      <button data-view="list" role="tab">Список</button>
-      <button data-view="table" role="tab">Таблица</button>
+<div class="controls">
+    <div class="seg" role="tablist">
+     <button data-view="gantt" class="on" role="tab">График</button>
+     <button data-view="cal" role="tab">Календарь</button>
+     <button data-view="list" role="tab">Список</button>
+     <button data-view="table" role="tab">Таблица</button>
     </div>
     <div class="statline">
-      Партии: <strong id="stB">0</strong> ·
-      Единиц всего: <strong id="stQ">0</strong> ·
-      Зарезервировано единиц: <strong id="stR" style="color:var(--accent)">0</strong>
+     Партии: <strong id="stB">0</strong> ·
+     Единиц всего: <strong id="stQ">0</strong> ·
+     Зарезервировано: <strong id="stR" style="color:var(--accent)">0</strong>
     </div>
-  </div>
+</div>
 
-  <section id="view-gantt" class="view">
+<section id="view-gantt" class="view">
     <div class="chartwrap"><div class="chartgrid">
-      <div>
+     <div>
         <div class="lanehead">Позиция (бренд / модель)</div>
         <div id="gLanes"></div>
-      </div>
-      <div>
+     </div>
+     <div>
         <div class="monthrow" id="gMonths"></div>
         <div id="gBars"></div>
-      </div>
+     </div>
     </div></div>
-    <p class="gantt-note">Полосы = поставки (партии). Клик по полосе — состав партии и резерв. Данные примерные: демо-набор для настройки процесса.</p>
+    <p class="gantt-note">Полосы = поставки (партии).</p>
     <div class="legend">
-      <span><span class="sw c1"></span>Плавсредства</span>
-      <span><span class="sw c2"></span>Моторы</span>
-      <span><span class="sw dash"></span>Без резерва</span>
-      <span><span class="sw line"></span>Текущая дата</span>
+     <span><span class="sw c1"></span>Плавсредства</span>
+     <span><span class="sw c2"></span>Моторы</span>
+     <span><span class="sw dash"></span>Без резерва</span>
+     <span><span class="sw line"></span>Сегодня</span>
     </div>
-  </section>
+</section>
 
-  <section id="view-cal" class="view hidden">
+<section id="view-cal" class="view hidden">
     <div class="cal" id="calList"></div>
-    <p class="gantt-note">Раскройте квартал, чтобы увидеть месяцы и партии. Клик по партии — состав. Клик по позиции — спецификация.</p>
-  </section>
+</section>
 
-  <section id="view-list" class="view hidden">
+<section id="view-list" class="view hidden">
     <div id="listBox"></div>
-  </section>
+</section>
 
-  <section id="view-table" class="view hidden">
+<section id="view-table" class="view hidden">
     <div class="card" style="padding:0;overflow:auto">
-      <table id="tbl">
-        <thead><tr>
-          <th>Партия</th><th>Месяц</th><th>Позиций</th><th>Единиц</th><th>Зарезерв.</th><th>Статус</th><th>Поставщики (юрлица)</th><th></th>
-        </tr></thead>
+     <table id="tbl">
+        <thead><tr><th>Партия</th><th>Месяц</th><th>Поз.</th><th>Ед.</th><th>Резерв.</th><th>Статус</th><th>Поставщики</th><th></th></tr></thead>
         <tbody id="tblBody"></tbody>
-      </table>
+     </table>
     </div>
-    <p class="gantt-note">Клик по строке — карточка партии. Поставщики отображаются в таблице и в спецификациях.</p>
-  </section>
+</section>
 </main>
 
 <div id="ovl"></div>
@@ -196,11 +191,11 @@ aside.side{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:96vw;back
 <div id="toast"></div>
 
 <script type="module">
-  import { initializeApp } from "[URL]https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js[/URL]";
-  import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, getDocs, writeBatch } from "[URL]https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js[/URL]";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-  // --- CONFIG ---
-  const firebaseConfig = {
+// --- CONFIGURATION ---
+const firebaseConfig = {
     apiKey: "AIzaSyA88CbYuprWO5XUcEODGzXbEcAR3KXNZus",
     authDomain: "supply-schedule-1680c.firebaseapp.com",
     projectId: "supply-schedule-1680c",
@@ -208,94 +203,59 @@ aside.side{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:96vw;back
     messagingSenderId: "596958486009",
     appId: "1:596958486009:web:32667f71183066d9a27128",
     measurementId: "G-D6X1REJ8WT"
-  };
+};
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
-  // --- DATA CONSTANTS ---
-  const CATALOG=[
-   {id:'taktika', name:'Тактика', cat:'Плавсредство · катер'},
-   {id:'triera', name:'Триера', cat:'Плавсредство · лодка'},
-   {id:'svimer', name:'Свимер', cat:'Плавсредство · лодка'},
-   {id:'viktori', name:'Виктори', cat:'Плавсредство · катер'},
-   {id:'sherpa', name:'Шерпа', cat:'Плавсредство · катер'},
-   {id:'suzuki', name:'Suzuki', cat:'Мотор'},
-   {id:'mr', name:'MR', cat:'Мотор'}
-  ];
-  const SUPPLIERS=[
-   {id:'s1', name:'ООО «Дельта Марин»'},
-   {id:'s2', name:'ООО «АкваТрейд»'},
-   {id:'s3', name:'ООО «Восток Лоджистик»'},
-   {id:'s4', name:'ООО «Приморье Инпорт»'},
-   {id:'s5', name:'ООО «Хабаровск Ботс»'}
-  ];
-  const OPTIONS={
-   boat:['Тент ходовой','Тент транспортировочный','Тарга','Рулевое управление','Консоль','Слань (настил)','Рифлёный настил','Насос','Вёсла','Транцевые колёса','АКБ','Эхолот','Лебёдка','Стекло лобовое'],
-   motor:['Электростартер','DTS (электроуправление)','Приборная панель','Запасной винт','Защитный протектор','Масло в комплекте','Румпель']
-  };
-  const HULL_FIELDS={
-   boat:[['Длина','Длина, м'],['Ширина','Ширина, м'],['Высота борта','Высота борта, м'],['Диаметр баллона','Диаметр баллона, м'],['Материал','Материал'],['Вес','Вес, кг'],['Транец','Транец (макс. мотор)'],['Грузоподъёмность','Грузоподъёмность, кг'],['Пассажировместимость','Пассажировместимость, чел.']],
-   motor:[['Мощность','Мощность, л.с.'],['Объём','Объём двигателя, см³'],['Вес','Вес, кг'],['Высота транца','Высота транца'],['Тип','Тип двигателя'],['Стартер','Стартер']]
-  };
-  const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+// --- CONSTANTS ---
+const CATALOG=[
+    {id:'taktika', name:'Тактика', cat:'Плавсредство · катер'},
+    {id:'triera', name:'Триера', cat:'Плавсредство · лодка'},
+    {id:'svimer', name:'Свимер', cat:'Плавсредство · лодка'},
+    {id:'viktori', name:'Виктори', cat:'Плавсредство · катер'},
+    {id:'sherpa', name:'Шерпа', cat:'Плавсредство · катер'},
+    {id:'suzuki', name:'Suzuki', cat:'Мотор'},
+    {id:'mr', name:'MR', cat:'Мотор'}
+];
+const SUPPLIERS=[
+    {id:'s1', name:'ООО «Дельта Марин»'},
+    {id:'s2', name:'ООО «АкваТрейд»'},
+    {id:'s3', name:'ООО «Восток Лоджистик»'},
+    {id:'s4', name:'ООО «Приморье Инпорт»'},
+    {id:'s5', name:'ООО «Хабаровск Ботс»'}
+];
+const OPTIONS={
+    boat:['Тент ходовой','Тент транспортировочный','Тарга','Рулевое управление','Консоль','Слань (настил)','Рифлёный настил','Насос','Вёсла','Транцевые колёса','АКБ','Эхолот','Лебёдка','Стекло лобовое'],
+    motor:['Электростартер','DTS (электроуправление)','Приборная панель','Запасной винт','Защитный протектор','Масло в комплекте','Румпель']
+};
+const HULL_FIELDS={
+    boat:[['Длина','Длина, м'],['Ширина','Ширина, м'],['Высота борта','Высота борта, м'],['Диаметр баллона','Диаметр баллона, м'],['Материал','Материал'],['Вес','Вес, кг'],['Транец','Транец (макс. мотор)'],['Грузоподъёмность','Грузоподъёмность, кг'],['Пассажировместимость','Пассажировместимость, чел.']],
+    motor:[['Мощность','Мощность, л.с.'],['Объём','Объём двигателя, см³'],['Вес','Вес, кг'],['Высота транца','Высота транца'],['Тип','Тип двигателя'],['Стартер','Стартер']]
+};
+const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 
-  // --- STATE ---
-  let batches = [];
-  let revisions = [];
-  let view = 'gantt', supMode = false;
+// DEMO DATA (FOR SEEDING)
+const DEMO_BATCHES = [
+    {id:'b1', name:'Партия 01 «Старт сезона»', month:3, status:'shipped', items:[{id:'i1', catalog:'taktika', model:'Тактика 470', qty:6, reserved:6, supplier:'s1', note:'Готовы к передаче'},{id:'i2', catalog:'suzuki', model:'Suzuki DF60A', qty:6, reserved:6, supplier:'s1', note:'Комплект к катерам'}]},
+    {id:'b2', name:'Партия 02 «Ходовая»', month:4, status:'shipped', items:[{id:'i3', catalog:'svimer', model:'Свимер 380', qty:10, reserved:4, supplier:'s2', note:''},{id:'i4', catalog:'mr', model:'MR 9.9', qty:10, reserved:3, supplier:'s2', note:'Под навесные лодки'}]},
+    {id:'b3', name:'Партия 03 «Сезон»', month:5, status:'shipped', items:[{id:'i5', catalog:'triera', model:'Триера 430', qty:8, reserved:0, supplier:'s3', note:''},{id:'i6', catalog:'suzuki', model:'Suzuki DF40', qty:8, reserved:2, supplier:'s3', note:''}]},
+    {id:'b4', name:'Партия 04 «Резерв»', month:6, status:'reserved', items:[{id:'i7', catalog:'viktori', model:'Виктори 550', qty:4, reserved:4, supplier:'s4', note:'Полностью зарезервировано'},{id:'i8', catalog:'suzuki', model:'Suzuki DF100', qty:4, reserved:4, supplier:'s4', note:'Комплект к «Виктори»'},{id:'i9', catalog:'sherpa', model:'Шерпа 520', qty:2, reserved:2, supplier:'s4', note:''}]},
+    {id:'b5', name:'Партия 05 «Пополнение»', month:7, status:'plan', items:[{id:'i10', catalog:'svimer', model:'Свимер 430', qty:12, reserved:0, supplier:'s2', note:''},{id:'i11', catalog:'mr', model:'MR 15', qty:12, reserved:0, supplier:'s2', note:''},{id:'i12', catalog:'taktika',model:'Тактика 470',qty:4, reserved:0, supplier:'s1', note:''}]},
+    {id:'b6', name:'Партия 06 «Крупные катера»', month:8, status:'plan', items:[{id:'i13', catalog:'viktori', model:'Виктори 620', qty:3, reserved:1, supplier:'s3', note:''},{id:'i14', catalog:'suzuki', model:'Suzuki DF115', qty:3, reserved:1, supplier:'s3', note:''},{id:'i15', catalog:'sherpa', model:'Шерпа 580', qty:2, reserved:0, supplier:'s3', note:''}]},
+    {id:'b7', name:'Партия 07 «Осенняя»', month:10, status:'plan', items:[{id:'i16', catalog:'triera', model:'Триера 390', qty:10, reserved:0, supplier:'s4', note:''},{id:'i17', catalog:'mr', model:'MR 9.9', qty:10, reserved:0, supplier:'s5', note:''},{id:'i18', catalog:'suzuki', model:'Suzuki DF25', qty:6, reserved:0, supplier:'s5', note:''},{id:'i19', catalog:'svimer', model:'Свимер 380', qty:6, reserved:0, supplier:'s4', note:''}]},
+    {id:'b8', name:'Партия 08 «Закрытие года»', month:11, status:'plan', items:[{id:'i20', catalog:'taktika', model:'Тактика 550', qty:5, reserved:0, supplier:'s1', note:''},{id:'i21', catalog:'suzuki', model:'Suzuki DF60A', qty:5, reserved:0, supplier:'s1', note:''},{id:'i22', catalog:'sherpa', model:'Шерпа 520', qty:3, reserved:0, supplier:'s1', note:''},{id:'i23', catalog:'viktori', model:'Виктори 550', qty:2, reserved:0, supplier:'s1', note:''},{id:'i24', catalog:'svimer', model:'Свимер 430', qty:2, reserved:0, supplier:'s1', note:''},{id:'i25', catalog:'triera', model:'Триера 430', qty:2, reserved:0, supplier:'s1', note:''},{id:'i26', catalog:'suzuki', model:'Suzuki DF40', qty:2, reserved:0, supplier:'s1', note:''},{id:'i27', catalog:'mr', model:'MR 15', qty:2, reserved:0, supplier:'s1', note:''},{id:'i28', catalog:'viktori', model:'Виктори 620', qty:1, reserved:0, supplier:'s1', note:''},{id:'i29', catalog:'sherpa', model:'Шерпа 580', qty:1, reserved:0, supplier:'s1', note:''}]}
+];
+const DEMO_REVISIONS = [{id:'r1', batch:'b5', item:'i10', type:'item', diff:{qty:['12','14']}, status:'approved', by:'Демо-согласующий', at:'2027-06-02', note:'Увеличить партию по заявке клиента'}];
 
-  // --- HELPERS ---
-  const $ = s => document.querySelector(s);
-  const $$ = s => [...document.querySelectorAll(s)];
-  const esc = s => String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
-  const catById = id => CATALOG.find(c => c.id === id) || { name: id, cat: '' };
-  const supById = id => (SUPPLIERS.find(s => s.id === id) || {}).name || id;
-  const supNames = ids => ids.map(supById).join(', ');
-  const isBoat = cid => catById(cid).cat.startsWith('Плавсредство');
-  const fieldsFor = cid => isBoat(cid) ? HULL_FIELDS.boat : HULL_FIELDS.motor;
-  const optionsFor = cid => isBoat(cid) ? OPTIONS.boat : OPTIONS.motor;
-  const catColor = c => c === 'Мотор' ? 'var(--cat-motor)' : 'var(--cat-boat)';
-  const pct = m => m / 12 * 100;
+// --- STATE ---
+let batches = [];
+let revisions = [];
+let view = 'gantt', supMode = false;
 
-  function makeSpec(cid, model) {
-    if (isBoat(cid)) {
-      const num = parseInt(model.replace(/[^\d]/g, '')) || 430;
-      const L = (num / 100).toFixed(2), W = (1.5 + num / 100 * 0.08).toFixed(2);
-      const opts = { taktika: ['Тент ходовой', 'Тарга', 'Рулевое управление', 'Эхолот'], triera: ['Тент транспортировочный', 'Вёсла', 'Насос', 'Рифлёный настил'], svimer: ['Тент ходовой', 'Слань (настил)', 'Насос', 'Вёсла'], viktori: ['Тент ходовой', 'Тарга', 'Рулевое управление', 'АКБ', 'Эхолот'], sherpa: ['Тент ходовой', 'Рулевое управление', 'Стекло лобовое', 'Транцевые колёса'] }[cid] || [];
-      return { hull: { 'Длина': L + ' м', 'Ширина': W + ' м', 'Высота борта': '0.62 м', 'Диаметр баллона': '0.42 м', 'Материал': 'ПВХ 1100 г/м²', 'Вес': '—', 'Транец': '—', 'Грузоподъёмность': '—', 'Пассажировместимость': '—' }, options: opts.slice() };
-    }
-    const hp = (model.match(/\d+(\.\d+)?/) || ['9.9'])[0];
-    const twoT = model.indexOf('MR') === 0;
-    return { hull: { 'Мощность': hp + ' л.с.', 'Объём': '—', 'Вес': '—', 'Высота транца': 'S (381 мм)', 'Тип': twoT ? '2-тактный' : '4-тактный', 'Стартер': twoT ? 'Ручной' : 'Электростартер' }, options: twoT ? ['Румпель'] : ['Электростартер', 'Приборная панель'] };
-  }
-
-  function ensureSpecs() { batches.forEach(b => b.items.forEach(i => { if (!i.spec) i.spec = makeSpec(i.catalog, i.model) })); }
-
-  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.className = 'show'; clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', 2600); }
-
-  function stat(b) {
-    if (b.status === 'shipped') return ['Поставка выполнена', 'ship'];
-    if (b.status === 'reserved') return ['Зарезервировано', 'res'];
-    if (b.status === 'draft') return ['Черновик', 'draft'];
-    if (b.status === 'review') return ['На согласовании', 'rv'];
-    return ['Запланировано', 'plan'];
-  }
-
-  function totalQ() { return batches.reduce((a, b) => a + b.items.reduce((x, i) => x + i.qty, 0), 0); }
-  function totalR() { return batches.reduce((a, b) => a + b.items.reduce((x, i) => x + i.reserved, 0), 0); }
-  function itemsByCat(cid) { return batches.flatMap(b => b.items.filter(i => i.catalog === cid).map(i => ({ b, i }))); }
-  function itemById(id) { for (const b of batches) { const i = b.items.find(x => x.id === id); if (i) return { b, i }; } return { }; }
-  function findItem(id) { const r = itemById(id); return r.i; }
-  function findBatchOf(id) { return itemById(id).b; }
-
-  /* ============ FIREBASE LOGIC ============ [i]/
-
-  async function initData() {
-    const bSnap = await getDocs(collection(db, "batches"));
-    const rSnap = await getDocs(collection(db, "revisions"));
-
-    if (bSnap.empty) {
-      // Initial Demo Data
-      const demoBatches = [
-        { id: 'b1', name: 'Партия 01 «Старт сезона»', month: 3, status: 'shipped', items: [{ id: 'i1', catalog: 'taktika', model: 'Тактика 470', qty: 6, reserved: 6, supplier: 's1', note: 'Готовы к передаче' }, { id: 'i2', catalog (...)
+// --- HELPERS ---
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+const catById = id => CATALOG.find(c => c.id === id) || { name: id, cat: '' };
+const supById = id => (SUPPLIERS.find(s => s.id === id) || {}).name || id;
+const supNames = ids => ids.map(supById).join(', (...)
